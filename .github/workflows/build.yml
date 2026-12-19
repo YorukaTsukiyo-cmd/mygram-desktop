@@ -1,0 +1,40 @@
+name: Build Mygram Desktop
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install packages
+        run: npm install --no-audit --no-fund
+
+      - name: Build Windows portable exe
+        run: npx electron-builder --win portable --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - name: Check output
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem dist -Filter 'Mygram-*-portable.exe'
+          if (-not $exe) { Write-Error 'Mygram exe not found'; exit 1 }
+          $exe | ForEach-Object { Write-Host $_.FullName $_.Length }
+
+      - name: Upload exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: mygram-desktop
+          path: dist/Mygram-*-portable.exe
